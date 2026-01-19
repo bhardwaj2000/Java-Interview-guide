@@ -1,0 +1,123 @@
+🔹 PROJECT DEEP DIVE (Major Focus)
+
+1️⃣ Explain your project architecture end-to-end
+Interview Answer:
+Our project is a microservices-based airline reservation platform focused on seat assignment, seat upgrade, and PNR management.
+Each microservice is built using Spring Boot, containerized using Docker, and deployed on AWS EC2.
+Services communicate synchronously via REST (WebClient) and asynchronously using Kafka and Solace.
+RDS (MySQL) is used for transactional data, while MongoDB stores event and audit data.
+Configuration is externalized using AWS Parameter Store and Secrets Manager, and monitoring is done via Kibana and Dynatrace.
+
+2️⃣ What is your exact role and ownership?
+Interview Answer:
+I worked as a Senior Backend Engineer.
+My ownership included seat assignment and upgrade flows, Kafka integration, Java 8 → Java 21 migration, and improving system resilience.
+I designed orchestration logic, handled event-driven communication, optimized DB queries, updated Docker and CI/CD pipelines, and supported production issues.
+
+3️⃣ Walk through a real request flow (API → Service → DB)
+Seat Upgrade Flow
+Interview Answer:
+A client invokes the Seat Upgrade API.
+The controller validates the request and forwards it to the service layer.
+The service orchestrates calls to Seat Service, PNR Service, and Payment Service using WebClient and Kafka events.
+Each service updates its own database in MySQL.
+Kafka events are emitted for downstream systems, and the final response is aggregated and returned to the client.
+
+4️⃣ Biggest technical challenge & solution
+Interview Answer:
+The biggest challenge was maintaining data consistency across multiple microservices without distributed transactions.
+We solved this using an orchestration-based Saga pattern with Kafka.
+Each service executed a local transaction and published events, and compensating actions handled failures.
+This ensured eventual consistency and system reliability.
+
+5️⃣ Production issue (P1/P2) handled
+Interview Answer:
+We faced a P1 incident where seat upgrades were intermittently failing.
+Root cause was duplicate Kafka message processing during consumer rebalances.
+We fixed it by implementing idempotency using event IDs, controlled offset commits, and added retries with circuit breakers.
+Post-fix, the issue was fully resolved.
+
+🔹 INTERNAL IMPLEMENTATION
+
+6️⃣ How does HashMap work internally?
+Interview Answer:
+HashMap stores data as key–value pairs using a hash function.
+Keys are converted to hash codes, mapped to buckets, and collisions are handled using linked lists or red-black trees (Java 8+).
+In our project, HashMap was used for local caching and lookup tables like airport codes.
+
+7️⃣ Where did you use multithreading?
+Interview Answer:
+We used multithreading in orchestration layers to make concurrent external service calls using ExecutorService and Virtual Threads (Java 21).
+This improved throughput while handling multiple downstream dependencies efficiently.
+
+8️⃣ How did you handle concurrency issues?
+Interview Answer:
+We handled concurrency using thread-safe collections, database-level locking, and idempotent message processing.
+Kafka consumers were designed to be idempotent, and critical sections were protected using proper transaction boundaries.
+
+9️⃣ Heap vs Stack (project example)
+Interview Answer:
+Stack stores method calls and local variables, while Heap stores objects.
+In our project, request-scoped variables like request IDs lived in the stack, whereas Booking, Seat, and PNR objects were stored in the heap and managed by JVM GC.
+
+🔹 SPRING / SPRING BOOT
+
+🔟 Why Spring Boot?
+Interview Answer:
+Spring Boot provided auto-configuration, embedded servers, and production-ready features.
+It reduced boilerplate, supported microservices architecture, and integrated easily with AWS, Kafka, and monitoring tools.
+
+1️⃣1️⃣ How does Dependency Injection work internally?
+Interview Answer:
+Spring creates beans at startup, resolves dependencies using the ApplicationContext, and injects them via constructor injection.
+This promotes loose coupling and testability.
+
+1️⃣2️⃣ Field vs Constructor Injection
+Interview Answer:
+We preferred constructor injection because it enforces immutability, ensures mandatory dependencies, and makes unit testing easier.
+Field injection was avoided due to hidden dependencies.
+
+1️⃣3️⃣ How does @Transactional work internally?
+Interview Answer:
+Spring uses AOP proxies to wrap transactional methods.
+It starts a transaction before method execution and commits or rolls back based on success or exception type.
+
+1️⃣4️⃣ How do you manage dev/qa/prod?
+Interview Answer:
+We used Spring profiles, externalized configs in Parameter Store, secrets in Secrets Manager, and environment-specific deployment YAMLs.
+
+🔹 REST API & DESIGN
+
+1️⃣5️⃣ How do you design REST APIs?
+Interview Answer:
+We follow REST principles: resource-based URLs, proper HTTP verbs, statelessness, and meaningful HTTP status codes.
+
+1️⃣6️⃣ PUT vs PATCH
+Interview Answer:
+PUT replaces the entire resource, PATCH updates partial fields.
+In our project, PATCH was used for seat status updates, while PUT was used for full PNR updates.
+
+1️⃣7️⃣ Global exception handling
+Interview Answer:
+We used @ControllerAdvice to handle exceptions centrally and return consistent error responses.
+
+1️⃣8️⃣ Debugging slow API in production
+Interview Answer:
+We used Dynatrace and Kibana to analyze latency, checked DB queries, thread utilization, and downstream dependencies.
+Identified slow external calls and optimized them with caching and circuit breakers.
+
+🔹 DATABASE & PERFORMANCE
+
+1️⃣9️⃣ Which DB and why?
+Interview Answer:
+MySQL (RDS) for transactional consistency and MongoDB for flexible event storage.
+
+2️⃣0️⃣ Slow query issue & fix
+Interview Answer:
+We faced slow seat availability queries due to missing indexes.
+Adding proper indexes reduced query time significantly.
+
+2️⃣1️⃣ JOIN vs SUBQUERY
+Interview Answer:
+JOIN is preferred for performance and readability.
+We used JOINs for booking-seat relationships and avoided subqueries in performance-critical paths.
